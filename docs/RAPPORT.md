@@ -2,9 +2,10 @@
 
 ## Conclusion
 
-- **Avec les vrais thèmes comme sous-requêtes**, la situation du papier, xQuAD améliore fortement alpha-nDCG : le résultat principal du papier se retrouve.
-- **Avec K-Means**, aucun gain significatif. Le papier trouve aussi que les sous-requêtes automatiques marchent moins bien que les vrais sous-thèmes.
-- **Sur u-MAP-IA**, xQuAD est sous la baseline, contrairement au papier. Sur i-MAP-IA, c'est variable (xQuAD-R dépasse parfois la baseline).
+- **Diversité (alpha-nDCG), vrais thèmes :** xQuAD-U est la meilleure méthode, loin devant la baseline. Cela va dans le sens du papier.
+- **Diversité, thèmes devinés par K-Means :** pas de gain significatif pour xQuAD.
+- **MAP-IA, vrais thèmes :** xQuAD-U baisse, contrairement au papier.
+- **MAP-IA, K-Means :** seul xQuAD-R dépasse souvent la baseline (gain net à 100 avec BM25 : p = 0,011 pour u-MAP-IA et 0,002 pour i-MAP-IA, sans correction pour tests multiples).
 
 ## Pourquoi les anciens chiffres semblaient confirmer le papier
 
@@ -19,23 +20,6 @@ L'ancien code, rejoué, redonne les mêmes valeurs (alpha-nDCG@10, « space miss
 
 Le hasard gagnait : cette mesure ne récompensait que la variété. Les 10 documents de l'ancien xQuAD-C ne contenaient jamais « space » et « mission » ensemble.
 
-## Avec les thèmes connus
-
-Chaque sous-requête contient les 10 mots les plus typiques d'un thème. Comme dans le papier, la méthode reçoit donc une information que l'évaluation utilise aussi. alpha-nDCG@10, 20 requêtes, omega = 0,7, p contre la baseline (Wilcoxon) :
-
-| Sous-requêtes | BM25 | p | DPH | p |
-|---|---|---|---|---|
-| Aucune (baseline) | 0,7063 | | 0,6625 | |
-| K-Means | 0,7077 | 0,75 | 0,6909 | 0,45 |
-| Mots des thèmes | 0,8933 | 0,0003 | 0,8786 | 0,0001 |
-| Thème exact de chaque document | 0,9284 | 0,0001 | 0,9412 | 0,0001 |
-
-Ce test a été fait à part : il n'est pas encore dans `src/experiment.py`.
-
-Changer omega (0,2 ou 1) ou partir d'une masse de 1 ne change pas la conclusion pour K-Means.
-
-Avec un MAP-IA corrigé (division par tous les documents pertinents, au plus k), u-MAP-IA@10 passe de 0,2197 à 0,1775 avec BM25 et de 0,2246 à 0,1782 avec DPH (mots des thèmes). Varier fait perdre des documents du thème principal.
-
 ## Erreurs corrigées
 
 | Erreur | Effet |
@@ -49,6 +33,7 @@ Avec un MAP-IA corrigé (division par tous les documents pertinents, au plus k),
 | Les lignes BM25 et DPH du tableau 2 montraient xQuAD-U | Mauvaise référence |
 | « BM25 » du tableau 1 était l'ordre du jeu de données | Mauvaise référence |
 | Une seule requête, tous les documents pertinents | Évaluation non valable |
+| MAP-IA ignorait les documents pertinents non trouvés | Scores trop hauts |
 
 \* iR comptait bien des documents, mais seulement parmi les candidats ; le compte porte maintenant sur toute la collection, comme pour iN et iC.
 
@@ -58,25 +43,76 @@ Avec un MAP-IA corrigé (division par tous les documents pertinents, au plus k),
 - 20 requêtes fixées avant de voir les résultats.
 - Pertinent = contient tous les mots de la requête **et** appartient à un thème regroupant au moins 5 % de ces documents. L'aspect est le thème.
 - 1000 candidats au plus, 20 groupes K-Means, 10 termes par groupe, omega = 0,7 (non réglé).
+- Deux sources de sous-requêtes : K-Means, et vrais thèmes.
 - Les groupes sont faits sur les candidats de chaque baseline ; l'ancien notebook utilisait 500 documents filtrés par mot-clé.
 - Les scores négatifs sont ramenés à 0.
 
-## Résultats : alpha-nDCG moyen
+## Résultats : moyenne sur 20 requêtes
 
-| Méthode | BM25 @10 | BM25 @100 | DPH @10 | DPH @100 |
-|---|---|---|---|---|
-| Baseline | 0,7063 | 0,8039 | 0,6625 | 0,7882 |
-| MMR | 0,7088 | 0,8198 | 0,6973 | 0,8077 |
-| IA-Select | 0,6991 | 0,8330 | 0,7089 | 0,8352 |
-| QFilter | 0,7154 | 0,8296 | 0,6798 | 0,8045 |
-| xQuAD-U | 0,7077 | 0,8200 | 0,6909 | 0,8169 |
-| xQuAD-N | 0,6928 | 0,8175 | 0,6860 | 0,8155 |
-| xQuAD-R | 0,6968 | 0,8006 | 0,6741 | 0,7996 |
-| xQuAD-C | 0,7039 | 0,8154 | 0,6806 | 0,8163 |
+« Vrais thèmes » : chaque sous-requête contient les 10 mots les plus typiques d'un thème. Comme dans le papier, la méthode reçoit donc une information que l'évaluation utilise aussi.
 
-- Aucune variante de xQuAD ne diffère significativement de sa baseline (Wilcoxon, p > 0,17).
-- Seul QFilter@100 passe sous p = 0,05 (BM25 : 0,014 ; DPH : 0,030), sans correction pour les 28 tests effectués.
-- Sur u-MAP-IA, les variantes de xQuAD sont sous leur baseline.
+### alpha-nDCG (diversité)
+
+| Thèmes | Méthode | BM25 @10 | BM25 @100 | DPH @10 | DPH @100 |
+|---|---|---|---|---|---|
+| aucun | Baseline | 0,7063 | 0,8039 | 0,6625 | 0,7882 |
+| aucun | MMR | 0,7088 | 0,8198 | 0,6973 | 0,8077 |
+| K-Means | IA-Select | 0,6991 | 0,8330 | 0,7089 | 0,8352 |
+| K-Means | QFilter | 0,7154 | 0,8296 | 0,6798 | 0,8045 |
+| K-Means | xQuAD-U | 0,7077 | 0,8200 | 0,6909 | 0,8169 |
+| K-Means | xQuAD-N | 0,6928 | 0,8175 | 0,6860 | 0,8155 |
+| K-Means | xQuAD-R | 0,6968 | 0,8006 | 0,6741 | 0,7996 |
+| K-Means | xQuAD-C | 0,7039 | 0,8154 | 0,6806 | 0,8163 |
+| vrais | IA-Select | 0,8680 | 0,9179 | 0,8716 | 0,9208 |
+| vrais | QFilter | 0,8010 | 0,8043 | 0,8099 | 0,8029 |
+| vrais | xQuAD-U | 0,8933 | 0,9382 | 0,8786 | 0,9345 |
+| vrais | xQuAD-N | 0,8630 | 0,9272 | 0,8684 | 0,9211 |
+| vrais | xQuAD-R | 0,8274 | 0,8946 | 0,7982 | 0,8743 |
+| vrais | xQuAD-C | 0,8232 | 0,9281 | 0,8355 | 0,9218 |
+
+Avec les vrais thèmes, xQuAD-U contre la baseline (Wilcoxon) : p ≤ 0,0003 dans les quatre cas. Avec K-Means, aucune variante de xQuAD ne diffère significativement (p > 0,17).
+
+### u-MAP-IA
+
+| Thèmes | Méthode | BM25 @10 | BM25 @100 | DPH @10 | DPH @100 |
+|---|---|---|---|---|---|
+| aucun | Baseline | 0,2197 | 0,1933 | 0,2246 | 0,2020 |
+| aucun | MMR | 0,1979 | 0,1675 | 0,1952 | 0,1663 |
+| K-Means | IA-Select | 0,1934 | 0,1320 | 0,1913 | 0,1328 |
+| K-Means | QFilter | 0,2148 | 0,1652 | 0,2171 | 0,1676 |
+| K-Means | xQuAD-U | 0,1755 | 0,1857 | 0,2035 | 0,1873 |
+| K-Means | xQuAD-N | 0,1754 | 0,1867 | 0,2065 | 0,1910 |
+| K-Means | xQuAD-R | 0,2186 | 0,2049 | 0,2358 | 0,2064 |
+| K-Means | xQuAD-C | 0,1987 | 0,1876 | 0,2117 | 0,1907 |
+| vrais | IA-Select | 0,1499 | 0,1717 | 0,1514 | 0,1712 |
+| vrais | QFilter | 0,1552 | 0,1192 | 0,1580 | 0,1198 |
+| vrais | xQuAD-U | 0,1775 | 0,1800 | 0,1782 | 0,1807 |
+| vrais | xQuAD-N | 0,1797 | 0,1781 | 0,1741 | 0,1801 |
+| vrais | xQuAD-R | 0,2013 | 0,1979 | 0,2039 | 0,1989 |
+| vrais | xQuAD-C | 0,1955 | 0,1788 | 0,1820 | 0,1808 |
+
+### i-MAP-IA
+
+| Thèmes | Méthode | BM25 @10 | BM25 @100 | DPH @10 | DPH @100 |
+|---|---|---|---|---|---|
+| aucun | Baseline | 0,3566 | 0,3159 | 0,3682 | 0,3339 |
+| aucun | MMR | 0,3149 | 0,2637 | 0,3155 | 0,2633 |
+| K-Means | IA-Select | 0,3235 | 0,1823 | 0,3219 | 0,1894 |
+| K-Means | QFilter | 0,3517 | 0,2560 | 0,3571 | 0,2638 |
+| K-Means | xQuAD-U | 0,2858 | 0,3027 | 0,3412 | 0,3056 |
+| K-Means | xQuAD-N | 0,2859 | 0,3062 | 0,3504 | 0,3120 |
+| K-Means | xQuAD-R | 0,3713 | 0,3442 | 0,4068 | 0,3430 |
+| K-Means | xQuAD-C | 0,3333 | 0,3075 | 0,3592 | 0,3113 |
+| vrais | IA-Select | 0,1552 | 0,1468 | 0,1550 | 0,1468 |
+| vrais | QFilter | 0,2035 | 0,1683 | 0,2059 | 0,1724 |
+| vrais | xQuAD-U | 0,2292 | 0,2316 | 0,2274 | 0,2359 |
+| vrais | xQuAD-N | 0,2205 | 0,2211 | 0,2099 | 0,2256 |
+| vrais | xQuAD-R | 0,3057 | 0,3017 | 0,3045 | 0,3015 |
+| vrais | xQuAD-C | 0,2594 | 0,2250 | 0,2203 | 0,2253 |
+
+MAP-IA divise ici par le nombre de documents pertinents, au plus k. Varier peut faire perdre des documents du thème principal, ce qui fait baisser cette mesure.
+
+QFilter peut renvoyer moins de k documents (avec les vrais thèmes à 100 : 63 en moyenne).
 
 Toutes les mesures : `resultats.csv` et `../notebooks/experiences.ipynb`.
 
@@ -85,6 +121,5 @@ Toutes les mesures : `resultats.csv` et `../notebooks/experiences.ipynb`.
 - La pertinence est une règle automatique, pas un jugement humain. Elle favorise les méthodes qui retrouvent les mots exacts.
 - Les sous-requêtes K-Means ne correspondent pas forcément aux thèmes ; le papier utilise surtout des aspects fournis par des experts.
 - « bike » n'a qu'un thème retenu : elle ne mesure pas la diversité.
-- Dans `resultats.csv`, MAP-IA divise par les documents pertinents *trouvés*, pas par tous : elle reste à revoir.
 - Dans xQuAD, la masse initiale vaut 0 (traitée comme 1) ; le papier ne précise pas ce cas.
 - Le papier règle omega par validation croisée, pas nous.

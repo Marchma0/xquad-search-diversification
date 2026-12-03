@@ -3,6 +3,7 @@
 import re
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.datasets import fetch_20newsgroups
@@ -53,41 +54,59 @@ def sub_queries(texts):
     return list(dict.fromkeys(queries))
 
 
+def theme_queries(themes, labels, tfidf, terms):
+    """Vrais thèmes : les N_TERMS mots les plus typiques de chaque thème."""
+    mean = np.asarray(tfidf.mean(axis=0)).ravel()
+    out = []
+    for theme in themes:
+        gap = np.asarray(tfidf[labels == theme].mean(axis=0)).ravel() - mean
+        out.append(" ".join(terms[j] for j in np.argsort(-gap)[:N_TERMS]))
+    return out
+
+
 def run():
     data = fetch_20newsgroups(subset="all", remove=("headers", "footers", "quotes"))
     documents, labels = data.data, data.target
     searcher = Searcher(documents, ROOT / "pt_index")
     vec = TfidfVectorizer(stop_words="english", max_features=5000)
     tfidf = vec.fit_transform(documents)
+    terms = vec.get_feature_names_out()
 
     rows = []
     for query in QUERIES:
         rels = relevance(query, documents, labels)
         for model in ("BM25", "DPH"):
             cands = top_docs(searcher.scores(query, model), N_CANDIDATES)
-            aspects = sub_queries([documents[i] for i in cands])
-            scores = aspect_scores(searcher, query, aspects, cands, model)
-            a_vecs, q_vec = vec.transform(aspects), vec.transform([query])
+            q_vec = vec.transform([query])
+            themes = sorted({a for s in rels.values() for a in s})
+            sources = {
+                "kmeans": sub_queries([documents[i] for i in cands]),
+                "themes": theme_queries(themes, labels, tfidf, terms),
+            }
+            # rankings[(méthode, source des aspects, k)]
+            rankings = {}
             for k in CUTOFFS:
-                rankings = {
-                    model: cands[:k],
-                    "MMR": xq.mmr(cands, q_vec, tfidf, k),
-                    "IA-Select": xq.ia_select(cands, a_vecs, tfidf, k),
-                    "QFilter": xq.qfilter(cands, a_vecs, tfidf, k),
-                }
-                for name in "UNRC":
-                    rankings[f"xQuAD-{name}"] = xq.xquad(
-                        cands, scores, getattr(xq, f"i{name}"), k, OMEGA
-                    )
-                for method, ranking in rankings.items():
-                    rows.append({
-                        "query": query, "model": model, "method": method, "k": k,
-                        "n_aspects": len({a for s in rels.values() for a in s}),
-                        "n_docs": len(ranking),
-                        "alpha-nDCG": metrics.alpha_ndcg(ranking, rels, k=k),
-                        "u-MAP-IA": metrics.map_ia_uniform(ranking, rels, k=k),
-                        "i-MAP-IA": metrics.map_ia_ideal(ranking, rels, k=k),
-                    })
+                rankings[model, "aucun", k] = cands[:k]
+                rankings["MMR", "aucun", k] = xq.mmr(cands, q_vec, tfidf, k)
+            for source, aspects in sources.items():
+                scores = aspect_scores(searcher, query, aspects, cands, model)
+                a_vecs = vec.transform(aspects)
+                for k in CUTOFFS:
+                    rankings["IA-Select", source, k] = xq.ia_select(cands, a_vecs, tfidf, k)
+                    rankings["QFilter", source, k] = xq.qfilter(cands, a_vecs, tfidf, k)
+                    for name in "UNRC":
+                        rankings[f"xQuAD-{name}", source, k] = xq.xquad(
+                            cands, scores, getattr(xq, f"i{name}"), k, OMEGA
+                        )
+            for (method, source, k), ranking in rankings.items():
+                rows.append({
+                    "query": query, "model": model, "method": method, "aspects": source, "k": k,
+                    "n_aspects": len(themes),
+                    "n_docs": len(ranking),
+                    "alpha-nDCG": metrics.alpha_ndcg(ranking, rels, k=k),
+                    "u-MAP-IA": metrics.map_ia_uniform(ranking, rels, k=k),
+                    "i-MAP-IA": metrics.map_ia_ideal(ranking, rels, k=k),
+                })
         print(f"{query} : terminé", flush=True)
     return pd.DataFrame(rows)
 
@@ -95,7 +114,7 @@ def run():
 def summary(df):
     """Moyenne sur les requêtes."""
     return (
-        df.groupby(["model", "method", "k"], sort=False)[
+        df.groupby(["model", "aspects", "method", "k"], sort=False)[
             ["alpha-nDCG", "u-MAP-IA", "i-MAP-IA"]
         ].mean().unstack("k").round(4)
     )

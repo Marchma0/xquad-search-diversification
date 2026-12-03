@@ -10,19 +10,18 @@ Une recherche comme « jaguar » peut viser un animal ou une voiture. xQuAD recl
 
 Sur 20 Newsgroups et 20 requêtes :
 
-- avec des sous-requêtes **tirées des thèmes connus**, l'idée du papier, xQuAD améliore nettement alpha-nDCG@10 (BM25 : 0,706 → 0,893 ; DPH : 0,663 → 0,879) ;
-- avec des sous-requêtes **devinées par K-Means**, il n'y a pas de gain significatif (tableau) ;
-- sur u-MAP-IA, xQuAD fait moins bien que la baseline ; sur i-MAP-IA, les résultats varient selon la variante.
-
-Détails et limites : [docs/RAPPORT.md](docs/RAPPORT.md).
+- avec les **vrais thèmes** comme sous-requêtes, xQuAD améliore nettement la diversité ;
+- avec des thèmes **devinés par K-Means**, pas de gain significatif ;
+- sur MAP-IA, xQuAD-U baisse, contrairement au papier.
 
 | alpha-nDCG@10 | BM25 | DPH |
 |---|---|---|
 | Baseline | 0,7063 | 0,6625 |
-| MMR | 0,7088 | 0,6973 |
-| IA-Select | 0,6991 | 0,7089 |
-| QFilter | 0,7154 | 0,6798 |
-| xQuAD-U | 0,7077 | 0,6909 |
+| xQuAD-U, K-Means | 0,7077 | 0,6909 |
+| IA-Select, vrais thèmes | 0,8680 | 0,8716 |
+| xQuAD-U, vrais thèmes | 0,8933 | 0,8786 |
+
+Détails et limites : [docs/RAPPORT.md](docs/RAPPORT.md).
 
 ## Installation
 
@@ -36,7 +35,7 @@ pip install -r requirements.txt
 
 ```
 python -m pytest             # tests, sans Java
-python src/experiment.py     # expérience complète, environ 7 minutes
+python src/experiment.py     # expérience complète, quelques minutes
 ```
 
 Le premier lancement télécharge Terrier (environ 100 Mo) et 20 Newsgroups. Le notebook `notebooks/experiences.ipynb` affiche les résultats.

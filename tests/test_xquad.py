@@ -65,3 +65,11 @@ def test_alpha_ndcg():
     assert metrics.alpha_ndcg([1, 3, 2], rels, k=3) == pytest.approx(1)
     assert metrics.alpha_ndcg([1, 2, 3], rels, k=3) < 1
     assert metrics.alpha_ndcg([], rels) == 0
+
+
+def test_map_ia_counts_missed_documents():
+    rels = {i: {"a"} for i in range(4)}
+    # 1 seul pertinent trouvé, au rang 1 ; min(10, 4) = 4
+    assert metrics.map_ia_uniform([0, 99], rels, k=10) == pytest.approx(0.25)
+    assert metrics.map_ia_uniform([0, 1, 2, 3], rels, k=10) == pytest.approx(1)
+    assert metrics.map_ia_uniform([0, 1], rels, k=2) == pytest.approx(1)

@@ -60,6 +60,7 @@ def alpha_ndcg(results, subtopic_rels, alpha=0.5, k=10):
 def map_ia(results, subtopic_rels, aspect_importance=None, k=10):
     """
     Compute MAP-IA@k for a ranked list of results.
+    AP of each aspect is divided by min(k, number of relevant docs for it).
     results: list of doc indices (ranked)
     subtopic_rels: dict mapping doc index to set/list of covered subtopics/aspects
     aspect_importance: dict mapping aspect to importance (uniform if None)
@@ -94,7 +95,8 @@ def map_ia(results, subtopic_rels, aspect_importance=None, k=10):
         if rel_pos.size == 0:
             continue
         precs = np.cumsum(rels)[rel_pos] / (rel_pos + 1)
-        ap = precs.mean()
+        total = sum(1 for rels_d in subtopic_rels.values() if a in rels_d)
+        ap = precs.sum() / min(k, total)
         ap_sum += aspect_importance[a] * ap
     return float(ap_sum)
 
