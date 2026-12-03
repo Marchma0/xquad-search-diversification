@@ -1,106 +1,60 @@
-﻿# Projet RI — Explicit Search Result Diversification through Sub-Queries
+# xQuAD : diversifier les résultats de recherche
 
-Ce projet s’inscrit dans le cadre de la Recherche d’Information et vise à reproduire, analyser et implémenter le célèbre papier "Explicit Search Result Diversification through Sub-Queries" (ECIR 2010), qui introduit l’algorithme xQuAD.
+Reproduction de *Explicit Search Result Diversification through Sub-Queries* (Santos, Peng, Macdonald et Ounis, ECIR 2010 ; [DOI 10.1007/978-3-642-12275-0_11](https://doi.org/10.1007/978-3-642-12275-0_11)).
 
-Nous étudions également d'autres méthodes de diversification (MMR, IA-Select, QFilter) et les comparons via un protocole expérimental complet.
+Une recherche comme « jaguar » peut viser un animal ou une voiture. xQuAD reclasse les résultats pour couvrir plusieurs sens tout en restant pertinent.
 
-L’ensemble du projet inclut :
-* Le papier de référence ECIR 2010.
-* Notre présentation orale.
-* Notre implémentation Python documentée.
-* Ainsi que des tests expérimentaux.
+**Auteurs :** Nada Nagoudi, Alex Maloigne, Kamel Nehlil
 
----
+## Résultat principal
 
-## Résumé du Projet
+Sur 20 Newsgroups et 20 requêtes, **xQuAD n'apporte pas de gain significatif** sur BM25 ou DPH. Nos anciennes conclusions venaient en partie de bugs, maintenant corrigés. Détails et limites : [docs/RAPPORT.md](docs/RAPPORT.md).
 
-Le papier xQuAD propose une approche explicite de la diversification des résultats de recherche.
+| alpha-nDCG@10 | BM25 | DPH |
+|---|---|---|
+| Baseline | 0,7063 | 0,6625 |
+| MMR | 0,7088 | 0,6973 |
+| IA-Select | 0,6991 | 0,7089 |
+| QFilter | 0,7154 | 0,6798 |
+| xQuAD-U | 0,7077 | 0,6909 |
 
-**L’idée centrale :**
-* Générer des sous-requêtes correspondant aux différents aspects de la requête originale.
-* Sélectionner les documents les plus pertinents tout en maximisant la diversité des aspects couverts.
-* Combiner pertinence, importance des aspects et nouveauté dans une formule gloutonne.
+La [présentation](docs/presentation.pdf) montre les anciens chiffres.
 
-**L’article montre que xQuAD est :**
-* Plus performant que MMR, IA-Select ou QFilter.
-* Stable sur plusieurs métriques ($\alpha$-NDCG, MAP-IA).
-* Flexible et ne dépend d’aucune ressource externe (logs, taxonomies…).
+## Installation
 
-Notre reproduction confirme ces conclusions.
+Il faut Python 3.12 et Java 11 ou plus (variable `JAVA_HOME`).
 
----
-
-## Notre Implémentation
-
-Nous avons reproduit le framework depuis zéro, incluant :
-
-* **Implémentation complète de xQuAD** et de toutes ses variantes (xQuADu, xQuADc…).
-* **Fonctions d’analyse d’aspects avec :**
-    * BM25
-    * DPH
-    * MMR
-    * IA-Select
-    * QFilter
-* **Génération automatique de sous-queries via :**
-    * Clustering K-Means.
-    * Extraction des 10 termes les plus pertinents des clusters.
-* **Implémentation des métriques :**
-    * $\alpha$-NDCG
-    * u-MAP-IA
-    * i-MAP-IA
-
-Nous avons utilisé le dataset **20newsgroups** (le dataset FT.1991-94 étant indisponible).
-
-**Les tests réalisés confirment :**
-* xQuADU est le diversificateur le plus performant.
-* BM25 reste la baseline la plus forte en pertinence brute.
-* QFilter et IA-Select restent faibles, comme dans le papier original.
-
----
-
-## Problèmes et Difficultés Rencontrés
-
-* **Impossibilité d’utiliser le jeu de données original** (FT 1991–1994).
-* **Reproduction difficile des résultats exacts du papier :**
-    * Différences dans l’indexation.
-    * Influence du ranking initial.
-    * Variations dans les clusters générés.
-* Certaines méthodes (notamment QFilter) donnent des résultats faibles ou nuls (possibles incompatibilités avec nos données).
-* Sensibilité élevée de xQuAD aux sous-questions générées automatiquement.
-
-Malgré cela, les conclusions générales du papier sont bel et bien reproduites.
-
----
-
-## Structure du Projet
-
-```text
-Projet_RI/
-│
-├── ecir2010_rodrygo(research_paper).pdf
-│   → Papier original “Explicit Search Result Diversification through Sub-Queries”
-│
-├── Projet RI_ Explicit Search Result Diversification through Sub-Queries.pdf
-│   → Notre présentation orale complète
-│
-├── src.py
-│   → Implémentation complète de xQuAD, BM25, DPH, MMR, IA-Select, QFilter, etc.
-│
-├── test.ipynb
-│   → Notebook contenant les tests, visualisations et analyse des résultats
-│
-└── README.md
+```
+pip install -r requirements.txt
 ```
 
----
+## Utilisation
 
-## Résultats Principaux
+```
+python -m pytest             # tests, sans Java
+python src/experiment.py     # expérience complète, environ 7 minutes
+```
 
-* **BM25** → Meilleure pertinence brute.
-* **xQuADU** → Meilleur compromis pertinence / diversité.
-* **xQuADc** → Souvent meilleur sur certaines métriques.
-* **MMR** → Équilibre mais moins performant que xQuAD.
-* **IA-Select / QFilter** → Résultats faibles, reproduction fidèle du papier.
+Le premier lancement télécharge Terrier (environ 100 Mo) et 20 Newsgroups. Le notebook `notebooks/experiences.ipynb` affiche les résultats.
 
+## Formules
 
-Nos résultats sont alignés avec les conclusions de l’article ECIR 2010.
+À chaque étape, xQuAD choisit le document d qui maximise :
+
+$$r(d,q)\left[\sum_i i_X(q_i,q)\,\frac{r(d,q_i)}{m(q_i)}\right]^{\omega}$$
+
+- r : score de pertinence ; q_i : sous-requête (aspect)
+- m(q_i) : ce qui couvre déjà q_i parmi les documents choisis
+- i_X : importance de l'aspect, uniforme (U), selon le nombre de résultats (N), ou inspirée de ReDDE (R) et CRCS (C)
+
+## Structure
+
+| Chemin | Contenu |
+|---|---|
+| `src/xquad.py` | xQuAD, MMR, IA-Select, QFilter |
+| `src/retrieval.py` | BM25 et DPH avec PyTerrier |
+| `src/metrics.py` | alpha-nDCG, MAP-IA |
+| `src/experiment.py` | Protocole complet |
+| `notebooks/` | Tableaux et graphique |
+| `tests/` | Tests automatiques |
+| `docs/` | Rapport, résultats, présentation |

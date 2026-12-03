@@ -1,0 +1,8 @@
+pyterrier==1.1.2
+scikit-learn==1.9.1
+pandas==3.1.2
+numpy==2.5.5
+scipy
+matplotlib==3.11.2
+jupyter
+pytest
