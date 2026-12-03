@@ -2,9 +2,39 @@
 
 ## Conclusion
 
-Après correction, **xQuAD ne dépasse pas nettement BM25 ou DPH sur nos données**. Les anciennes conclusions (« nos résultats confirment le papier ») ne sont plus défendables. Cela ne contredit pas le papier : nos données et nos sous-requêtes sont très différentes.
+- **Avec les vrais thèmes comme sous-requêtes**, la situation du papier, xQuAD améliore fortement alpha-nDCG : le résultat principal du papier se retrouve.
+- **Avec K-Means**, aucun gain significatif. Le papier trouve aussi que les sous-requêtes automatiques marchent moins bien que les vrais sous-thèmes.
+- **Sur MAP-IA**, on ne retrouve pas le gain du papier.
 
-`presentation.pdf` contient encore les **anciens** résultats.
+## Pourquoi les anciens chiffres semblaient confirmer le papier
+
+L'ancien code, rejoué, redonne les mêmes valeurs (alpha-nDCG@10, « space mission ») : BM25 0,4315, xQuAD-U 0,6075, xQuAD-C 0,7826. Mais l'ancienne évaluation comptait tout document comme pertinent :
+
+| Classement | alpha-nDCG@10 |
+|---|---|
+| BM25 | 0,4315 |
+| Ancien xQuAD-U | 0,6075 |
+| Ancien xQuAD-C | 0,7826 |
+| **Documents tirés au hasard** (moyenne de 200 tirages) | **0,9217** |
+
+Le hasard gagnait : cette mesure ne récompensait que la variété. Les 10 documents de l'ancien xQuAD-C ne contenaient jamais « space » et « mission » ensemble.
+
+## Avec les thèmes connus
+
+Chaque sous-requête contient les 10 mots les plus typiques d'un thème. Comme dans le papier, la méthode reçoit donc une information que l'évaluation utilise aussi. alpha-nDCG@10, 20 requêtes, omega = 0,7, p contre la baseline (Wilcoxon) :
+
+| Sous-requêtes | BM25 | p | DPH | p |
+|---|---|---|---|---|
+| Aucune (baseline) | 0,7063 | | 0,6625 | |
+| K-Means | 0,7077 | 0,75 | 0,6909 | 0,45 |
+| Mots des thèmes | 0,8933 | 0,0003 | 0,8786 | 0,0001 |
+| Thème exact de chaque document | 0,9284 | 0,0001 | 0,9412 | 0,0001 |
+
+Ce test a été fait à part : il n'est pas encore dans `src/experiment.py`.
+
+Changer omega (0,2 ou 1) ou partir d'une masse de 1 ne change pas la conclusion pour K-Means.
+
+Avec un MAP-IA corrigé (division par tous les documents pertinents, au plus k), u-MAP-IA@10 passe de 0,2197 à 0,1775 avec BM25 et de 0,2246 à 0,1782 avec DPH (mots des thèmes). Varier fait perdre des documents du thème principal.
 
 ## Erreurs corrigées
 
@@ -55,6 +85,6 @@ Toutes les mesures : `resultats.csv` et `../notebooks/experiences.ipynb`.
 - La pertinence est une règle automatique, pas un jugement humain. Elle favorise les méthodes qui retrouvent les mots exacts.
 - Les sous-requêtes K-Means ne correspondent pas forcément aux thèmes ; le papier utilise surtout des aspects fournis par des experts.
 - « bike » n'a qu'un thème retenu : elle ne mesure pas la diversité.
-- Notre MAP-IA divise par les documents pertinents *trouvés*, pas par tous : elle reste à revoir.
+- Dans `resultats.csv`, MAP-IA divise par les documents pertinents *trouvés*, pas par tous : elle reste à revoir.
 - Dans xQuAD, la masse initiale vaut 0 (traitée comme 1) ; le papier ne précise pas ce cas.
 - Le papier règle omega par validation croisée, pas nous.

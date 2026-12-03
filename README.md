@@ -8,7 +8,13 @@ Une recherche comme « jaguar » peut viser un animal ou une voiture. xQuAD recl
 
 ## Résultat principal
 
-Sur 20 Newsgroups et 20 requêtes, **xQuAD n'apporte pas de gain significatif** sur BM25 ou DPH. Nos anciennes conclusions venaient en partie de bugs, maintenant corrigés. Détails et limites : [docs/RAPPORT.md](docs/RAPPORT.md).
+Sur 20 Newsgroups et 20 requêtes :
+
+- avec des sous-requêtes **tirées des thèmes connus**, l'idée du papier, xQuAD améliore nettement alpha-nDCG@10 (BM25 : 0,706 → 0,893 ; DPH : 0,663 → 0,879) ;
+- avec des sous-requêtes **devinées par K-Means**, il n'y a pas de gain significatif (tableau) ;
+- sur MAP-IA, xQuAD ne gagne dans presque aucun cas.
+
+Détails et limites : [docs/RAPPORT.md](docs/RAPPORT.md).
 
 | alpha-nDCG@10 | BM25 | DPH |
 |---|---|---|
@@ -17,8 +23,6 @@ Sur 20 Newsgroups et 20 requêtes, **xQuAD n'apporte pas de gain significatif** 
 | IA-Select | 0,6991 | 0,7089 |
 | QFilter | 0,7154 | 0,6798 |
 | xQuAD-U | 0,7077 | 0,6909 |
-
-La [présentation](docs/presentation.pdf) montre les anciens chiffres.
 
 ## Installation
 
@@ -57,4 +61,4 @@ $$r(d,q)\left[\sum_i i_X(q_i,q)\,\frac{r(d,q_i)}{m(q_i)}\right]^{\omega}$$
 | `src/experiment.py` | Protocole complet |
 | `notebooks/` | Tableaux et graphique |
 | `tests/` | Tests automatiques |
-| `docs/` | Rapport, résultats, présentation |
+| `docs/` | Rapport, résultats |
