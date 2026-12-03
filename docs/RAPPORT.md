@@ -4,7 +4,7 @@
 
 - **Avec les vrais thèmes comme sous-requêtes**, la situation du papier, xQuAD améliore fortement alpha-nDCG : le résultat principal du papier se retrouve.
 - **Avec K-Means**, aucun gain significatif. Le papier trouve aussi que les sous-requêtes automatiques marchent moins bien que les vrais sous-thèmes.
-- **Sur MAP-IA**, on ne retrouve pas le gain du papier.
+- **Sur u-MAP-IA**, xQuAD est sous la baseline, contrairement au papier. Sur i-MAP-IA, c'est variable (xQuAD-R dépasse parfois la baseline).
 
 ## Pourquoi les anciens chiffres semblaient confirmer le papier
 

@@ -12,7 +12,7 @@ Sur 20 Newsgroups et 20 requêtes :
 
 - avec des sous-requêtes **tirées des thèmes connus**, l'idée du papier, xQuAD améliore nettement alpha-nDCG@10 (BM25 : 0,706 → 0,893 ; DPH : 0,663 → 0,879) ;
 - avec des sous-requêtes **devinées par K-Means**, il n'y a pas de gain significatif (tableau) ;
-- sur MAP-IA, xQuAD ne gagne dans presque aucun cas.
+- sur u-MAP-IA, xQuAD fait moins bien que la baseline ; sur i-MAP-IA, les résultats varient selon la variante.
 
 Détails et limites : [docs/RAPPORT.md](docs/RAPPORT.md).
 
