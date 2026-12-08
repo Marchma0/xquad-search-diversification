@@ -1,0 +1,15 @@
+name: Tests
+
+on: [push, pull_request]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      # Les tests ne couvrent que xQuAD et les métriques : pas besoin de PyTerrier ni de Java.
+      - run: pip install numpy==2.5.5 scikit-learn==1.9.1 scipy pytest
+      - run: python -m pytest

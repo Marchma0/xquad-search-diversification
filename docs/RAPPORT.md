@@ -114,7 +114,7 @@ MAP-IA divise ici par le nombre de documents pertinents, au plus k. Varier peut 
 
 QFilter peut renvoyer moins de k documents (avec les vrais thèmes à 100 : 63 en moyenne).
 
-Toutes les mesures : `resultats.csv` et `../notebooks/experiences.ipynb`.
+Toutes les mesures : `../results/resultats.csv` et `../notebooks/experiences.ipynb`.
 
 ## Limites
 

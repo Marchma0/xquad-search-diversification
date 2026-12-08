@@ -1,5 +1,7 @@
 # xQuAD : diversifier les résultats de recherche
 
+[![Tests](https://github.com/Marchma0/xquad-search-diversification/actions/workflows/tests.yml/badge.svg)](https://github.com/Marchma0/xquad-search-diversification/actions/workflows/tests.yml)
+
 Reproduction de *Explicit Search Result Diversification through Sub-Queries* (Santos, Peng, Macdonald et Ounis, ECIR 2010 ; [DOI 10.1007/978-3-642-12275-0_11](https://doi.org/10.1007/978-3-642-12275-0_11)).
 
 Une recherche comme « jaguar » peut viser un animal ou une voiture. xQuAD reclasse les résultats pour couvrir plusieurs sens tout en restant pertinent.
@@ -34,7 +36,7 @@ pip install -r requirements.txt
 ## Utilisation
 
 ```
-python -m pytest             # tests, sans Java
+python -m pytest             # tests, sans Java (lancés aussi sur GitHub à chaque push)
 python src/experiment.py     # expérience complète, quelques minutes
 ```
 
@@ -60,4 +62,5 @@ $$r(d,q)\left[\sum_i i_X(q_i,q)\,\frac{r(d,q_i)}{m(q_i)}\right]^{\omega}$$
 | `src/experiment.py` | Protocole complet |
 | `notebooks/` | Tableaux et graphique |
 | `tests/` | Tests automatiques |
-| `docs/` | Rapport, résultats |
+| `results/` | Mesures de toutes les requêtes (`resultats.csv`) |
+| `docs/` | Rapport détaillé |

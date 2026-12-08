@@ -1,4 +1,4 @@
-"""Protocole complet : python src/experiment.py (écrit docs/resultats.csv)."""
+"""Protocole complet : python src/experiment.py (écrit results/resultats.csv)."""
 
 import re
 from pathlib import Path
@@ -122,5 +122,5 @@ def summary(df):
 
 if __name__ == "__main__":
     results = run()
-    results.to_csv(ROOT / "docs" / "resultats.csv", index=False)
+    results.to_csv(ROOT / "results" / "resultats.csv", index=False)
     print(summary(results).to_string())
